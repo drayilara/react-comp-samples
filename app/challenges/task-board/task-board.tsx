@@ -1,51 +1,29 @@
 "use client";
 
-// Challenge spec: README.md (same folder). Edit this file only.
 
-import { useState } from "react";
+import { useState, memo, useCallback } from "react";
 import { RenderCount } from "./render-count";
 
 type Task = { id: number; title: string; version: number };
 
-const INITIAL_TASKS: Task[] = [
-  { id: 1, title: "Write tests", version: 0 },
-  { id: 2, title: "Fix flaky build", version: 0 },
-  { id: 3, title: "Review PR", version: 0 },
-  { id: 4, title: "Update docs", version: 0 },
-  { id: 5, title: "Ship v1", version: 0 },
-];
-
-let nextId = INITIAL_TASKS.length + 1;
-
-const btn =
-  "rounded border border-neutral-300 px-2 py-0.5 hover:bg-neutral-100 disabled:opacity-40 disabled:hover:bg-transparent";
-
-export function TaskBoard() {
-  const [tasks, setTasks] = useState(INITIAL_TASKS);
-  const [draft, setDraft] = useState("");
-  const [compact, setCompact] = useState(false);
-
-  function addTask() {
-    const title = draft.trim();
-    if (!title) return;
-    setTasks((prev) => [{ id: nextId++, title, version: 0 }, ...prev]);
-    setDraft("");
-  }
-
-  function deleteTask(id: number) {
-    setTasks(tasks.filter((t) => t.id !== id));
-  }
-
-  function Row({
+function Row({
     task,
     isFirst,
     isLast,
+    deleteTask,
+    move
   }: {
-    task: Task;
+    move: (id: number, dir: number) => void
     isFirst: boolean;
     isLast: boolean;
+    task: Task;
+    deleteTask: (id: number) => void;
   }) {
-    const [note, setNote] = useState("");
+
+    // this state is preserved because of stable keys, react is able to track each row and its state.
+    // it onlu copies over props when parent changes, type is same among all list items, state in each is preserved and props is covered over.
+    // this is the use of stable keys in reconcialtion.
+    const [note, setNote] = useState("")
 
     return (
       <li className="flex items-start gap-3 rounded-lg border border-neutral-200 p-3">
@@ -75,6 +53,8 @@ export function TaskBoard() {
               disabled={isFirst}
               onClick={() => {
                 // TODO(you): swap with the previous task
+                move(task.id, -1)
+
               }}
               className={btn}
             >
@@ -85,6 +65,7 @@ export function TaskBoard() {
               disabled={isLast}
               onClick={() => {
                 // TODO(you): swap with the next task
+                move(task.id, 1)
               }}
               className={btn}
             >
@@ -95,6 +76,7 @@ export function TaskBoard() {
             aria-label={`Reset note for ${task.title}`}
             onClick={() => {
               // TODO(you): clear this row's note
+              setNote("")
             }}
             className={btn}
           >
@@ -111,6 +93,52 @@ export function TaskBoard() {
       </li>
     );
   }
+
+  const MemoRow = memo(Row);
+
+const INITIAL_TASKS: Task[] = [
+  { id: 1, title: "Write tests", version: 0 },
+  { id: 2, title: "Fix flaky build", version: 0 },
+  { id: 3, title: "Review PR", version: 0 },
+  { id: 4, title: "Update docs", version: 0 },
+  { id: 5, title: "Ship v1", version: 0 },
+];
+
+let taskId = INITIAL_TASKS.length
+
+const btn =
+  "rounded border border-neutral-300 px-2 py-0.5 hover:bg-neutral-100 disabled:opacity-40 disabled:hover:bg-transparent";
+
+export function TaskBoard() {
+  const [tasks, setTasks] = useState(INITIAL_TASKS);
+  const [draft, setDraft] = useState("");
+  const [compact, setCompact] = useState(false);
+
+  function addTask() {
+    const title = draft.trim();
+    if (!title) return;
+    taskId++
+    setTasks((prev) => [{ id: taskId, title, version: 0 }, ...prev]);
+    setDraft("");
+  }
+
+  const deleteTask = useCallback(function(id: number) {
+    setTasks(prev => prev.filter((t) => t.id !== id));
+  }, [])
+
+  const move = useCallback(function(id: number, dir: -1 | 1) {
+  setTasks(prev => {
+    const i = prev.findIndex(t => t.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= prev.length) return prev; // no-op ▶ React skips the re-render
+    const next = [...prev];
+    [next[i], next[j]] = [next[j], next[i]];             // mutating your own copy is fine
+    return next;
+  });
+}, [])
+
+
+
 
   return (
     <section className="space-y-4">
@@ -144,9 +172,11 @@ export function TaskBoard() {
 
       <ul className={compact ? "space-y-1" : "space-y-3"}>
         {tasks.map((task, i) => (
-          <Row
-            key={i}
+          <MemoRow
+            deleteTask={deleteTask}
+            key={task.id}
             task={task}
+            move={move}
             isFirst={i === 0}
             isLast={i === tasks.length - 1}
           />
