@@ -28,10 +28,9 @@ export function Chat() {
     );
   }
 
-  function updateDraft(id: number, event: React.ChangeEvent<HTMLInputElement>) {
-      const text = event.target.value;
+  function updateDraft(value: string) {
       setConversations((prev: any) => {
-      return prev.map((item: Conversation) => item.id === id ? {...item, draft: text}: item)
+      return prev.map((item: Conversation) => item.id === activeId ? {...item, draft: value}: item)
     })
   }
 
@@ -61,13 +60,13 @@ export function Chat() {
             </li>
           ))}
         </ul>
-        <Composer active={active} onSend={send} updateDraft={updateDraft} />
+        <Composer active={active.draft} onSend={send} onChange={updateDraft} />
       </section>
     </div>
   );
 }
 
-function Composer({ onSend, active, updateDraft }: any) {
+function Composer({ onSend, draft, onChange }: any) {
   // this is currently shared between conversations
   // const [text, setText] = useState("");
 
@@ -79,16 +78,16 @@ function Composer({ onSend, active, updateDraft }: any) {
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!active.draft.trim()) return; // this handles "dont send empty"
-    onSend(active.trim());
+    if (!draft.trim()) return; // this handles "dont send empty"
+    onSend(draft.trim());
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex gap-2">
       <input
         aria-label="Message"
-        value={active.draft}
-        onChange={(e) => updateDraft(active.id, e)}
+        value={draft}
+        onChange={(e) => onChange(e.target.value)}
         placeholder="Write a message"
         className="flex-1 rounded border border-neutral-300 px-2 py-1"
       />
