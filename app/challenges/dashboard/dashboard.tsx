@@ -9,23 +9,23 @@ const USER: User = { name: "Ada Lovelace", plan: "Pro" };
 const link = "block rounded px-2 py-1 hover:bg-neutral-100";
 
 // composition: I have brought sidebar and useBadge up to Dashboard to feed directly on user.
-// this pattern of composition will solve most case of prop drilling and is more performant than the knee jerk reaction of 
-// reaching for Context API.
+// this pattern of composition will solve most case of prop drilling in a case like this where components are not distant
 export function Dashboard({ user = USER }: { user?: User }) {
 
 
   // decision for structure of sidebar should stay up here because boolean prop can conflict as app grows, so one place to
   // see and decide is better than passing multiple e.g isAdmin, isPro, isFree, can accidentally all become true
   const sidebarLinks = (
-      <><a href="#overview" className={link}>
-        Overview
-      </a>
-      <a href="#projects" className={link}>
-        Projects
-      </a>
-      {user.plan === "Pro" && <a href="#billing" className={link}>
-          Billing
-      </a>}
+      <>
+        <a href="#overview" className={link}>
+          Overview
+        </a>
+        <a href="#projects" className={link}>
+          Projects
+        </a>
+        {user.plan === "Pro" && <a href="#billing" className={link}>
+            Billing
+        </a>}
       </>
       )
 
