@@ -21,14 +21,16 @@ const INITIAL: Board = [
   { id: "done", name: "Done", cards: [{ id: 4, title: "Set up repo", done: true, tags: [] }] },
 ];
 
+const btn = "rounded border border-neutral-300 px-2 py-1 text-xs disabled:opacity-40";
+
 export function BoardEditor() {
   const [board, setBoard] = useState<Board>(INITIAL);
-  const [history, setHistory] = useState<Board[]>([]);
+  const [history, setHistory] = useState<Board[]>([]); // it can step back multiple times, hence it holds multiple versions of board as Board[]
 
   // PROVIDED: every change goes through here, so Undo can step back many times.
   function commit(next: Board) {
-    setHistory((h) => [...h, board]);
-    setBoard(next);
+    setHistory((h) => [...h, board]); // copy over refs of board objects, append new object
+    setBoard(next); // 
   }
 
   // PROVIDED: restores the version before the last change.
@@ -45,31 +47,101 @@ export function BoardEditor() {
     setHistory([]);
   }
 
-  function toggleDone(columnId: Column["id"], cardId: number) {
-    const card = board.find((c) => c.id === columnId)?.cards.find((c) => c.id === cardId);
-    if (!card) return;
-    card.done = !card.done;
-    commit([...board]);
+  // the hanlder implementations return new top level objects
+  // Object.is causes re-render but every board is basically an a array of references
+  // they mutate each reference and then spread them into the new array queued
+  // board and history eventually share those refs because ultimately history containts snapshots of boards over time
+  // the solution is to decouple the refs, so history does not get mutated as columns change.
+  
+  // function toggleDone(columnId: Column["id"], cardId: number) {
+  //   const card = board.find((c) => c.id === columnId)?.cards.find((c) => c.id === cardId);
+  //   if (!card) return;
+  //   card.done = !card.done; 
+  //   commit([...board]); 
+  // }
+
+  // function addTag(columnId: Column["id"], cardId: number, tag: string) {
+  //   const card = board.find((c) => c.id === columnId)?.cards.find((c) => c.id === cardId);
+  //   if (!card || card.tags.includes(tag)) return;
+  //   card.tags.push(tag);
+  //   commit([...board]);
+  // }
+
+  // function moveRight(columnId: Column["id"], cardId: number) {
+  //   const from = board.findIndex((c) => c.id === columnId);
+  //   if (from === -1 || from === board.length - 1) return;
+  //   const index = board[from].cards.findIndex((c) => c.id === cardId);
+  //   if (index === -1) return;
+  //   const [card] = board[from].cards.splice(index, 1);
+  //   board[from + 1].cards.push(card);
+  //   commit([...board]);
+  // }
+
+
+    function toggleDone(columnId: Column["id"], cardId: number) {
+
+    const column = board.find(column => column.id === columnId)
+    if(!column) return;
+    const card = column.cards.find(c => c.id === cardId);
+    const columnCards = column.cards;
+
+    if(!card) return;
+
+    const updatedCards = columnCards?.map(c => c.id === card.id ? {...c, done: !c.done} : c);
+
+    const updatedBoard = board.map(col => col.id === columnId ? {...col, cards: updatedCards} : col)
+
+    commit(updatedBoard); 
   }
 
   function addTag(columnId: Column["id"], cardId: number, tag: string) {
-    const card = board.find((c) => c.id === columnId)?.cards.find((c) => c.id === cardId);
+
+    const column = board.find(column => column.id === columnId)
+    if(!column) return;
+    const card = column.cards.find((c) => c.id === cardId);
+
+
     if (!card || card.tags.includes(tag)) return;
-    card.tags.push(tag);
-    commit([...board]);
+
+    const updatedCards = column.cards.map(c => c.id === cardId ? {...c, tags: [...c.tags, tag]} : c)
+
+    const updatedBoard = board.map(col => col.id === columnId ? {...col, cards: updatedCards} : col)
+  
+    commit(updatedBoard);
   }
 
   function moveRight(columnId: Column["id"], cardId: number) {
-    const from = board.findIndex((c) => c.id === columnId);
-    if (from === -1 || from === board.length - 1) return;
-    const index = board[from].cards.findIndex((c) => c.id === cardId);
-    if (index === -1) return;
-    const [card] = board[from].cards.splice(index, 1);
-    board[from + 1].cards.push(card);
-    commit([...board]);
+    const fromColIndex = board.findIndex((c) => c.id === columnId); // index of the current column
+    if (fromColIndex === -1 || fromColIndex === board.length - 1) return; // not in board or already completed ? return
+
+    const fromCardIndex = board[fromColIndex].cards.findIndex((c) => c.id === cardId); // index of a card
+
+    if (fromCardIndex === -1) return; // item not in cards
+
+    // find and remove from current column
+    const card = board[fromColIndex].cards[fromCardIndex];
+    const updatedFromCards = board[fromColIndex].cards.filter(c => c.id !== card.id);
+
+    // append to next column
+    const toColIndex = fromColIndex + 1;
+    const updatedToCards = [...board[toColIndex].cards, card]
+
+    // construct new board
+    const updatedBoard = board.map((c, i) => {
+      if(fromColIndex === i) {
+        return {...c, cards: updatedFromCards}
+      }
+
+      if(toColIndex === i) {
+        return {...c, cards: updatedToCards}
+      }
+
+      return c
+    })
+
+    commit(updatedBoard);
   }
 
-  const btn = "rounded border border-neutral-300 px-2 py-1 text-xs disabled:opacity-40";
 
   return (
     <div className="space-y-4">
