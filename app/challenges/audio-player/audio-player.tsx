@@ -2,7 +2,7 @@
 
 // Spec: README.md (same folder). Edit this file only.
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 // PROVIDED: 75 -> "1:15"
 function format(seconds: number): string {
@@ -14,18 +14,27 @@ export function AudioPlayer() {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const audioRef = useRef<HTMLAudioElement>(null)
+
 
   function togglePlay() {
-    setPlaying(!playing);
+    const audio = audioRef.current
+    if(!audio) return
+    if(playing) audio.pause()
+    else audio.play()
   }
 
   function seek(e: React.ChangeEvent<HTMLInputElement>) {
-    setTime(Number(e.target.value));
+      const audio = audioRef.current
+      if(!audio) return
+      audio.currentTime = Number(e.target.value);
   }
 
   function restart() {
-    setTime(0);
-    setPlaying(true);
+    const audio = audioRef.current
+    if(!audio) return
+    audio.currentTime = 0;
+    audio.play()
   }
 
   const btn = "rounded border border-neutral-300 px-3 py-1.5 text-sm";
@@ -33,11 +42,15 @@ export function AudioPlayer() {
   return (
     <div className="max-w-md space-y-3">
       <audio
-        src="/challenges/audio-player/tone.wav"
+        ref={(node) => {
+          audioRef.current = node;
+          if (node && node.readyState >= 1) setDuration(node.duration);
+        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        src="/challenges/audio-player/tone.wav"
       />
       <div className="flex items-center gap-2">
         <button type="button" className={btn} onClick={togglePlay}>{playing ? "Pause" : "Play"}</button>
