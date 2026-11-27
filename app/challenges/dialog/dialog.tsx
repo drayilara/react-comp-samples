@@ -20,6 +20,7 @@ export function Dialog({ open, onClose, title, children }: Props) {
     if(!open) return
 
     // lock scroll on page
+    const previous = document.body.style.overflow
     document.body.style.overflow = "hidden"
 
     function onKeyUp(e: KeyboardEvent){
@@ -42,7 +43,8 @@ export function Dialog({ open, onClose, title, children }: Props) {
     return () => {
       document.removeEventListener("keyup", onKeyUp)
       document.removeEventListener("mousedown", onMouseDown)
-       document.body.style.overflow = "scroll"
+      // release the scroll
+       document.body.style.overflow = previous
     }
   }, [open])
 
