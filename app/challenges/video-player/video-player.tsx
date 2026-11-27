@@ -32,7 +32,7 @@ export function VideoPlayer() {
   return (
     <div className="relative aspect-video w-full max-w-2xl overflow-hidden rounded-lg bg-black">
       <video className="h-full w-full" src="/challenges/video-player/clip.mp4" playsInline 
-        ref={(node) => {
+        ref={(node) => { // the ref callback fires in case onLoadedMetadata is not attached fast enough during hydration and it misses the event
           videoRef.current = node;
           if (node && node.readyState >= 1) setDuration(node.duration);
         }}
