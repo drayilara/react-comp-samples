@@ -6,6 +6,9 @@
 
 Each folder under `app/challenges/` is one problem: a short README stating the exact behaviour, a table of checks to verify against, strict rules (e.g. *"no `useMemo`/`useCallback`"*, *"no `any`"*, *"one-line `// why:` comment"*), and the implementation. Run any of them at `/challenges/<name>`. The point isn't breadth of UI — it's getting the semantics exactly right: when an effect should and shouldn't fire, why a `memo` boundary leaks, how to update state three levels deep without mutating.
 
+![The board challenge — a kanban with nested immutable updates and undo/reset](.github/challenge-board.png)
+*One of the 38 challenges: the `board` kanban — immutable updates three levels deep (board → column → card → tags), with working undo/reset.*
+
 ## Example — `memo-children`
 
 > `Panel` is wrapped in `memo`, yet it re-renders on every **Refresh**. Make it skip — without `useMemo`/`useCallback`/`useRef`, keeping the state in `Dashboard`, and adding a one-line `// why:` explaining why `memo` wasn't skipping before.
